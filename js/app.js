@@ -1,0 +1,151 @@
+(() => {
+  const CLAVE = 'taller-isaac-v1';
+  const LEC = NIVELES.flatMap(n => n.lecciones.map(l => ({ ...l, nivel: n })));
+  const main = document.querySelector('main');
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const vacio = () => ({ pasos: {}, quiz: {}, retos: {}, notas: {} });
+  let E = vacio(), guarda = true;
+  try { E = { ...vacio(), ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch { guarda = false; }
+  const salvar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch { guarda = false; } };
+
+  // ---------- avance ----------
+  const cuenta = l => ({ p: (E.pasos[l.id] || []).length, pt: l.pasos.length, q: (E.quiz[l.id] || []).length, qt: l.quiz.length });
+  const lista = l => { const c = cuenta(l); return c.p >= c.pt && c.q >= c.qt; };
+  const empezada = l => { const c = cuenta(l); return c.p + c.q > 0; };
+  const reto = n => (E.retos[n.id]?.c || []).length >= n.reto.c.length;
+  const hechas = n => n.lecciones.filter(lista).length;
+  const nivelListo = n => hechas(n) === n.lecciones.length && reto(n);
+  const total = () => LEC.filter(lista).length;
+  const pendiente = () => {
+    for (const n of NIVELES) { const l = n.lecciones.find(l => !lista(l)); if (l) return { h: '#/leccion/' + l.id, t: `${l.id} ${l.t}`, id: l.id, sigue: empezada(l) }; if (!reto(n)) return { h: '#/reto/' + n.id, t: 'Reto: ' + n.reto.t, id: 'r' + n.id }; }
+    return null;
+  };
+
+  // ---------- iconos: s = trazo, f = relleno ----------
+  const I = {
+    pinza: '<path class="f" d="M10 6l12 26 2 10 2-10L38 6l-5-2-9 22L15 4z"/>',
+    metro: '<rect class="f" x="11" y="4" width="26" height="40" rx="4"/><rect class="h" x="16" y="9" width="16" height="10"/><path d="M17 25h3M23 25h2M28 25h3M16 30h16"/><circle class="h" cx="19" cy="37" r="2"/><circle class="h" cx="29" cy="37" r="2"/>',
+    proto: '<rect class="f" x="4" y="9" width="40" height="30" rx="2"/><path d="M4 24h40"/><path stroke-dasharray="2 4" d="M9 15h31M9 19h31M9 29h31M9 33h31"/>',
+    cautin: '<path class="f" d="M26 26l12-20 6 4-12 20z"/><path d="M29 28L16 41M16 41l-4 3"/><path d="M12 32c-4-4 2-6-1-11M19 30c-3-4 2-6 0-10"/>',
+    puerta: '<path class="f" d="M14 9h10a15 15 0 0 1 0 30H14z"/><path d="M4 17h10M4 31h10M39 24h6"/>',
+    uno: '<path class="f" d="M5 9h36l3 4v26H5z"/><rect class="h" x="2" y="13" width="11" height="9"/><rect class="h" x="22" y="22" width="9" height="9"/><path stroke-dasharray="2 3" d="M19 13h20M19 36h20"/>',
+    oled: '<rect class="f" x="5" y="8" width="38" height="33" rx="2"/><rect class="h" x="9" y="16" width="30" height="17"/><path d="M13 28l5-6 5 4 7-6M17 8v4M22 8v4M27 8v4M32 8v4"/>',
+    wifi: '<rect class="f" x="10" y="20" width="28" height="24" rx="2"/><path d="M12 14a17 17 0 0 1 24 0M17 9.5a20 20 0 0 1 14 0" transform="translate(0 -2)"/><rect class="h" x="17" y="26" width="14" height="11"/><path d="M6 26h4M6 32h4M6 38h4M38 26h4M38 32h4M38 38h4"/>',
+    clip: '<rect class="f" x="13" y="12" width="22" height="24" rx="1"/><circle class="h" cx="18" cy="17" r="1.6"/><path d="M13 16H6M13 21H6M13 26H6M13 31H6M35 16h7M35 21h7M35 26h7M35 31h7"/>',
+    caja: '<path class="f" d="M5 16l19-9 19 9v20l-19 9-19-9z"/><path d="M5 16l19 9 19-9M24 25v20"/>'
+  };
+  const icono = k => `<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${I[k]}</svg>`;
+
+  const regla = () => {
+    const n = total(), N = LEC.length;
+    return `<div class="regla" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${n}" aria-label="Lecciones terminadas"><div class="lleno" style="width:${n / N * 100}%"></div>${Array.from({ length: N + 1 }, (_, i) => `<i style="left:${i / N * 100}%" class="${i % 5 ? '' : 'g'}${n && i <= n ? ' m' : ''}">${i % 5 ? '' : `<b>${i}</b>`}</i>`).join('')}</div>`;
+  };
+
+  // ---------- páginas ----------
+  function inicio() {
+    const p = pendiente(), n = total();
+    document.title = 'Taller de Isaac';
+    main.innerHTML = `<section class="tapete"><div class="abierto"><h1>Taller de Isaac</h1><p>Electrónica y circuitos digitales desde cero, con las piezas que ya están en tu mesa.</p>
+      ${p ? `<a class="btn" href="${p.h}">${n || p.sigue ? 'Seguir con' : 'Empezar con'} ${p.t}</a>` : '<p class="fin">Terminaste el curso. Ya eres el técnico de la casa.</p>'}</div>
+      <nav class="casillas" aria-label="Niveles">${NIVELES.map(v => `<a href="#nivel-${v.id}" data-nivel="${v.id}" class="${nivelListo(v) ? 'lista' : hechas(v) || v.lecciones.some(empezada) ? 'curso' : ''}">${icono(v.icono)}<span class="nn">Nivel ${v.id}</span><span class="nt">${v.nombre}</span><span class="nc">${nivelListo(v) ? 'Completo' : hechas(v) === v.lecciones.length ? 'Falta el reto' : `${hechas(v)} de ${v.lecciones.length}`}</span></a>`).join('')}</nav>
+      <div class="medida"><p><strong>${n}</strong> de ${LEC.length} lecciones. Cada una suma un centímetro.</p>${regla()}</div></section>
+      <section class="niveles"><h2>El recorrido</h2><p class="intro">Ve en orden: cada nivel usa lo del anterior. Un nivel queda completo cuando terminas sus lecciones y tu papá ve funcionar el reto.</p>
+      ${NIVELES.map(v => `<details id="nivel-${v.id}" ${p && (p.id === 'r' + v.id || p.id.startsWith(v.id + '.')) ? 'open' : ''}><summary>${icono(v.icono)}<span><b>Nivel ${v.id}. ${v.nombre}</b><small>${v.resumen}</small></span><em>${nivelListo(v) ? 'Completo' : hechas(v) + '/' + v.lecciones.length}</em></summary>
+        <ol>${v.lecciones.map(l => `<li class="${lista(l) ? 'ok' : empezada(l) ? 'va' : ''}"><a href="#/leccion/${l.id}"><i>${lista(l) ? '✓' : ''}</i><span>${l.id} ${l.t}</span><small>${l.adulto ? 'Con tu papá, ' : ''}${l.min} min</small></a></li>`).join('')}
+        <li class="reto ${reto(v) ? 'ok' : ''}"><a href="#/reto/${v.id}"><i>${reto(v) ? '✓' : ''}</i><span>Reto: ${v.reto.t}</span><small>Lo revisa tu papá</small></a></li></ol></details>`).join('')}</section>`;
+    main.querySelectorAll('[data-nivel]').forEach(a => a.onclick = e => { e.preventDefault(); const d = document.getElementById('nivel-' + a.dataset.nivel); d.open = true; d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); d.querySelector('summary').focus({ preventScroll: true }); });
+  }
+
+  const cabeza = (n, t, sub) => `<header class="cab"><div><a class="volver" href="#/">Todos los niveles</a><p class="donde">Nivel ${n.id}: ${n.nombre}</p><h1>${t}</h1><p>${sub}</p></div></header>`;
+
+  const resalta = c => esc(c).replace(/(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|(^#\w+[^\n]*)|\b(const|int|float|bool|void|if|else|for|while|return|true|false|unsigned|long|char)\b|\b(\d+(?:\.\d+)?|0x[0-9A-F]+)\b/gm,
+    (m, a, b, d, e, f) => `<span class="${a ? 'c1' : b ? 'c2' : d ? 'c3' : e ? 'c4' : 'c5'}">${m}</span>`);
+
+  /* mezcla estable: la misma pregunta siempre sale en el mismo orden */
+  const mezcla = (arr, s) => { const o = arr.map((_, i) => i); let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; for (let i = o.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+
+  function leccion(id) {
+    const k = LEC.findIndex(l => l.id === id), l = LEC[k];
+    if (!l) return inicio();
+    const n = l.nivel, ult = n.lecciones.at(-1).id === l.id;
+    const sig = ult ? { h: '#/reto/' + n.id, t: 'Reto del nivel: ' + n.reto.t } : { h: '#/leccion/' + LEC[k + 1].id, t: `${LEC[k + 1].id} ${LEC[k + 1].t}` };
+    document.title = `${l.id} ${l.t} | Taller de Isaac`;
+    const v = l.video;
+    main.innerHTML = `${cabeza(n, `${l.id} ${l.t}`, l.meta)}<article class="lec">
+      ${l.adulto ? '<p class="aviso junto"><strong>Esta lección se hace con tu papá al lado.</strong></p>' : ''}
+      <section><h2>La idea</h2>${l.teoria}</section>
+      ${l.juego ? `<section class="juego"><h2>${Juegos[l.juego].t}</h2><div data-juego></div></section>` : ''}
+      ${v ? `<section><h2>Video</h2><div class="video"><button aria-label="Ver video: ${v.titulo}"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span>Ver video</span></button></div><p class="vpie"><b>${v.titulo}</b>${v.canal ? `. Canal: ${v.canal}` : ''}. <a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Abrir en YouTube</a></p></section>` : ''}
+      <section><h2>Necesitas</h2><ul class="mats">${l.mats.map(m => `<li>${m}</li>`).join('')}</ul>${l.nota ? `<p class="aviso">${l.nota}</p>` : ''}</section>
+      ${l.figs ? `<section><h2>Montaje</h2>${l.figs.map(f => `<figure class="fig"><div class="dg">${Diagrama.svg({ ...f.d, alt: f.pie })}</div><figcaption>${f.pie}</figcaption><details><summary>Ver las conexiones en texto</summary><ul>${Diagrama.lista(f.d).map(x => `<li>${x}</li>`).join('')}</ul></details></figure>`).join('')}</section>` : ''}
+      ${l.codigo ? `<section><h2>Código</h2>${l.codigo.map((c, i) => `<div class="cod"><div><b>${c.n}</b><button data-copia="${i}">Copiar</button></div><pre tabindex="0"><code>${resalta(c.c)}</code></pre></div>`).join('')}</section>` : ''}
+      <section class="prac"><h2>Práctica</h2><ol>${l.pasos.map((p, i) => `<li><label><input type="checkbox" data-paso="${i}" ${(E.pasos[l.id] || []).includes(i) ? 'checked' : ''}><span>${p}</span></label></li>`).join('')}</ol>
+      <div class="ves"><h3>Lo que deberías ver</h3><p>${l.ves}</p></div>
+      ${l.falla.length ? `<h3>Si algo no funciona</h3>${l.falla.map(([a, b]) => `<details class="falla"><summary>${a}</summary><p>${b}</p></details>`).join('')}` : ''}</section>
+      <section class="quiz"><h2>Comprueba lo que sabes</h2>${l.quiz.map(([q, o, x], i) => { const ok = (E.quiz[l.id] || []).includes(i); return `<fieldset data-q="${i}"><legend>${q}</legend>${mezcla(o, l.id + q).map(j => `<button data-o="${j}" class="${ok && j === 0 ? 'bien' : ''}" ${ok ? 'disabled' : ''}>${o[j]}</button>`).join('')}<p role="status">${ok ? 'Correcto. ' + x : ''}</p></fieldset>`; }).join('')}</section>
+      <section><h2><label for="nota">Tu bitácora</label></h2><p>Escribe lo que mediste, lo que falló y cómo lo arreglaste.</p><textarea id="nota" rows="5">${esc(E.notas[l.id] || '')}</textarea></section>
+      <footer class="cierre"><p data-estado role="status"></p><a class="btn" href="${sig.h}">${sig.t}</a></footer></article>`;
+
+    if (l.juego) Juegos[l.juego].m(main.querySelector('[data-juego]'));
+    const estado = () => { const c = cuenta(l); main.querySelector('[data-estado]').innerHTML = lista(l) ? '<strong>Lección terminada.</strong> Sumaste un centímetro.' : `Llevas ${c.p} de ${c.pt} pasos y ${c.q} de ${c.qt} preguntas.`; };
+    estado();
+    main.querySelectorAll('[data-paso]').forEach(c => c.onchange = () => { E.pasos[l.id] = [...main.querySelectorAll('[data-paso]:checked')].map(x => +x.dataset.paso); salvar(); estado(); });
+    main.querySelectorAll('.quiz fieldset').forEach(f => f.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const i = +f.dataset.q, ok = b.dataset.o === '0', p = f.querySelector('p');
+      if (ok) { E.quiz[l.id] = [...new Set([...(E.quiz[l.id] || []), i])]; salvar(); f.querySelectorAll('button').forEach(x => x.disabled = true); b.classList.add('bien'); p.textContent = 'Correcto. ' + l.quiz[i][2]; estado(); }
+      else { b.classList.add('mal'); b.disabled = true; p.textContent = 'Esa no es. Vuelve a “La idea” y prueba otra.'; }
+    }));
+    main.querySelectorAll('[data-copia]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(l.codigo[b.dataset.copia].c); b.textContent = 'Copiado'; } catch { b.textContent = 'Selecciónalo y copia a mano'; } setTimeout(() => b.textContent = 'Copiar', 2000); });
+    const vb = main.querySelector('.video button');
+    if (vb) vb.onclick = () => { vb.parentNode.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0" title="${v.titulo}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`; };
+    main.querySelector('#nota').oninput = e => { E.notas[l.id] = e.target.value; salvar(); };
+  }
+
+  function paginaReto(id) {
+    const n = NIVELES[+id]; if (!n) return inicio();
+    document.title = `Reto ${n.id} | Taller de Isaac`;
+    const r = E.retos[n.id] || { c: [] }, sig = NIVELES[n.id + 1], faltan = n.lecciones.filter(l => !lista(l));
+    main.innerHTML = `${cabeza(n, 'Reto: ' + n.reto.t, n.reto.d)}<article class="lec">
+      ${faltan.length ? `<p class="aviso">Antes del reto te falta terminar: ${faltan.map(l => `<a href="#/leccion/${l.id}">${l.id} ${l.t}</a>`).join(', ')}.</p>` : ''}
+      <section class="prac"><h2>Lo que tu papá debe comprobar</h2><p>Hazlo sin mirar las lecciones. Si te trabas, vuelve, repasa y empieza otra vez.</p><ol>${n.reto.c.map((c, i) => `<li><label><input type="checkbox" data-c="${i}" ${r.c.includes(i) ? 'checked' : ''}><span>${c}</span></label></li>`).join('')}</ol></section>
+      <footer class="cierre"><p data-estado role="status"></p>${sig ? `<a class="btn" href="#/leccion/${sig.lecciones[0].id}">Nivel ${sig.id}: ${sig.nombre}</a>` : '<a class="btn" href="#/">Ver todo el recorrido</a>'}</footer></article>`;
+    const estado = () => main.querySelector('[data-estado]').innerHTML = reto(n) ? `<strong>Reto superado</strong> el ${E.retos[n.id].f}.` : `${(E.retos[n.id]?.c || []).length} de ${n.reto.c.length} comprobados.`;
+    estado();
+    main.querySelectorAll('[data-c]').forEach(c => c.onchange = () => { const m = [...main.querySelectorAll('[data-c]:checked')].map(x => +x.dataset.c); E.retos[n.id] = { c: m, f: new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) }; salvar(); estado(); });
+  }
+
+  function papa() {
+    document.title = 'Para papá | Taller de Isaac';
+    const h = Math.round(LEC.reduce((s, l) => s + l.min, 0) / 60), ad = LEC.filter(l => l.adulto);
+    main.innerHTML = `<header class="cab"><div><a class="volver" href="#/">Todos los niveles</a><h1>Para papá</h1><p>Qué revisar, qué falta comprar y cómo cuidar el avance.</p></div></header><article class="lec">
+      <section><h2>Cómo va</h2><p><strong>${total()} de ${LEC.length}</strong> lecciones y <strong>${NIVELES.filter(reto).length} de ${NIVELES.length}</strong> retos.</p><table><thead><tr><th>Nivel</th><th>Lecciones</th><th>Reto</th></tr></thead><tbody>${NIVELES.map(n => `<tr><td>${n.id}. ${n.nombre}</td><td>${hechas(n)} de ${n.lecciones.length}</td><td>${reto(n) ? E.retos[n.id].f : 'Pendiente'}</td></tr>`).join('')}</tbody></table></section>
+      <section><h2>Guardar el avance</h2><p>El avance vive en este navegador. Si cambian de equipo o borran los datos, se pierde. Descarguen una copia de vez en cuando.</p>${guarda ? '' : '<p class="aviso">Este navegador no está dejando guardar el avance. Revisa que no estés en modo incógnito.</p>'}<div class="fila"><button class="btn" data-baja>Descargar copia</button><label class="btn sec">Recuperar una copia<input type="file" accept="application/json" data-sube></label></div><p data-msg role="status"></p></section>
+      <section><h2>Lecciones para acompañar</h2><p>Hay calor, vidrio o baterías de por medio. Quédate al lado:</p><ul>${ad.map(l => `<li><a href="#/leccion/${l.id}">${l.id} ${l.t}</a></li>`).join('')}</ul></section>
+      <section><h2>Lo que no se ve en las fotos del kit</h2><p>Puede que ya lo tengas. Conviene confirmarlo antes de llegar a cada nivel.</p><table><thead><tr><th>Pieza</th><th>Para el nivel</th><th>¿Indispensable?</th></tr></thead><tbody>
+        ${[['Cautín, ojalá con temperatura regulable, y su soporte', 3, 'Sí'], ['Gafas de seguridad', 3, 'Sí'], ['Resistencias de 220 a 330 Ω, si las tuyas son de otro valor', 2, 'Según lo que mida en la lección 1.3'], ['Malla o bomba desoldadora', 3, 'Muy recomendable'], ['Cortafrío pequeño', 3, 'Muy recomendable'], ['Cable micro-USB de datos para el ESP32', 7, 'Sí'], ['Flux en pasta o gel para electrónica', 8, 'Sí'], ['Alambre esmaltado de 0,1 a 0,2 mm', 8, 'Se puede sacar de un audífono viejo'], ['Memoria 24C02 en formato DIP-8', 8, 'Opcional'], ['Placa perforada', 9, 'Sí']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
+      <section><h2>Ritmo sugerido</h2><p>Son unas ${h} horas de lecciones, más los retos. Con dos o tres sesiones de una hora por semana toma entre tres y cinco meses. Es mejor una sesión corta y terminada que una larga a medias.</p></section>
+      <section><h2>Tres límites que no se negocian</h2><ol><li>Nada de este curso toca el tomacorriente.</li><li>El cautín no se queda conectado sin nadie en la mesa.</li><li>Una batería inflada, golpeada o caliente no se manipula: se lleva a un punto de recolección.</li></ol></section></article>`;
+    const msg = main.querySelector('[data-msg]');
+    main.querySelector('[data-baja]').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(E, null, 1)], { type: 'application/json' })); a.download = 'avance-taller.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); msg.textContent = 'Copia descargada: avance-taller.json'; };
+    main.querySelector('[data-sube]').onchange = async e => {
+      try {
+        const d = JSON.parse(await e.target.files[0].text());
+        if (!d || ['pasos', 'quiz', 'retos', 'notas'].some(k => typeof d[k] !== 'object' || !d[k])) throw 0;
+        const L = o => Array.isArray(o) ? o.filter(Number.isInteger) : [], N = vacio();
+        LEC.forEach(l => { if (d.pasos[l.id]) N.pasos[l.id] = L(d.pasos[l.id]); if (d.quiz[l.id]) N.quiz[l.id] = L(d.quiz[l.id]); if (typeof d.notas[l.id] === 'string') N.notas[l.id] = d.notas[l.id]; });
+        NIVELES.forEach(n => { const r = d.retos[n.id]; if (r) N.retos[n.id] = { c: L(r.c), f: esc(String(r.f || '')) }; });
+        if (total() && !confirm('Esto reemplaza el avance que hay en este equipo. ¿Continuar?')) return;
+        E = N; salvar(); papa(); main.querySelector('[data-msg]').textContent = 'Avance recuperado.';
+      } catch { msg.textContent = 'Ese archivo no es una copia del avance. Busca el que se llama avance-taller.json.'; }
+    };
+  }
+
+  function ruta() {
+    const [, a, b] = location.hash.split('/');
+    if (a === 'leccion') leccion(b); else if (a === 'reto') paginaReto(b); else if (a === 'papa') papa(); else inicio();
+    document.querySelectorAll('.barra a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === (a === 'papa' ? '#/papa' : '#/')));
+    scrollTo(0, 0);
+  }
+  addEventListener('hashchange', () => { ruta(); main.focus({ preventScroll: true }); });
+  ruta();
+})();

@@ -156,6 +156,8 @@ fieldset{border:0;padding:0;margin:0 0 28px;min-width:0}legend{font-weight:680;p
 textarea{width:100%;border:1.5px solid #7E95A1;border-radius:5px;padding:12px;background:#fff;resize:vertical}
 .cierre{margin-top:40px;padding-top:24px;border-top:4px solid var(--tapete);display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
 .cierre p{margin:0}
+.nube{margin-top:14px!important;min-height:1.6em}.nube a{color:#fff}
+#clave{border:1.5px solid #7E95A1;border-radius:5px;padding:11px 14px;background:#fff;width:17em;max-width:100%;font-family:"JetBrains Mono",monospace}
 .fila{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 @media(max-width:900px){.casillas{grid-template-columns:repeat(2,1fr)}.casillas a{min-height:0}}
 @media(max-width:620px){.j2,.juntas{grid-template-columns:1fr}.juntas{grid-template-columns:1fr 1fr}.sels{grid-template-columns:1fr 1fr}.mats{columns:1}.abierto{padding:10px 0 30px}.casillas a{padding:13px}.regla i:not(.g){display:none}.niveles li small{max-width:7em}}

@@ -1,6 +1,9 @@
 (() => {
   const CLAVE = 'taller-isaac-v1';
   const LEC = NIVELES.flatMap(n => n.lecciones.map(l => ({ ...l, nivel: n })));
+  // En la vista previa de claude.ai no se permiten videos incrustados ni descargas
+  const PREVIA = /claude/.test(location.hostname);
+  const hl = id => '#leccion-' + id.replace('.', '-');
   const main = document.querySelector('main');
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const vacio = () => ({ pasos: {}, quiz: {}, retos: {}, notas: {} });
@@ -17,7 +20,7 @@
   const nivelListo = n => hechas(n) === n.lecciones.length && reto(n);
   const total = () => LEC.filter(lista).length;
   const pendiente = () => {
-    for (const n of NIVELES) { const l = n.lecciones.find(l => !lista(l)); if (l) return { h: '#/leccion/' + l.id, t: `${l.id} ${l.t}`, id: l.id, sigue: empezada(l) }; if (!reto(n)) return { h: '#/reto/' + n.id, t: 'Reto: ' + n.reto.t, id: 'r' + n.id }; }
+    for (const n of NIVELES) { const l = n.lecciones.find(l => !lista(l)); if (l) return { h: hl(l.id), t: `${l.id} ${l.t}`, id: l.id, sigue: empezada(l) }; if (!reto(n)) return { h: '#reto-' + n.id, t: 'Reto: ' + n.reto.t, id: 'r' + n.id }; }
     return null;
   };
 
@@ -51,12 +54,12 @@
       <div class="medida"><p><strong>${n}</strong> de ${LEC.length} lecciones. Cada una suma un centímetro.</p>${regla()}</div></section>
       <section class="niveles"><h2>El recorrido</h2><p class="intro">Ve en orden: cada nivel usa lo del anterior. Un nivel queda completo cuando terminas sus lecciones y tu papá ve funcionar el reto.</p>
       ${NIVELES.map(v => `<details id="nivel-${v.id}" ${p && (p.id === 'r' + v.id || p.id.startsWith(v.id + '.')) ? 'open' : ''}><summary>${icono(v.icono)}<span><b>Nivel ${v.id}. ${v.nombre}</b><small>${v.resumen}</small></span><em>${nivelListo(v) ? 'Completo' : hechas(v) + '/' + v.lecciones.length}</em></summary>
-        <ol>${v.lecciones.map(l => `<li class="${lista(l) ? 'ok' : empezada(l) ? 'va' : ''}"><a href="#/leccion/${l.id}"><i>${lista(l) ? '✓' : ''}</i><span>${l.id} ${l.t}</span><small>${l.adulto ? 'Con tu papá, ' : ''}${l.min} min</small></a></li>`).join('')}
-        <li class="reto ${reto(v) ? 'ok' : ''}"><a href="#/reto/${v.id}"><i>${reto(v) ? '✓' : ''}</i><span>Reto: ${v.reto.t}</span><small>Lo revisa tu papá</small></a></li></ol></details>`).join('')}</section>`;
+        <ol>${v.lecciones.map(l => `<li class="${lista(l) ? 'ok' : empezada(l) ? 'va' : ''}"><a href="${hl(l.id)}"><i>${lista(l) ? '✓' : ''}</i><span>${l.id} ${l.t}</span><small>${l.adulto ? 'Con tu papá, ' : ''}${l.min} min</small></a></li>`).join('')}
+        <li class="reto ${reto(v) ? 'ok' : ''}"><a href="#reto-${v.id}"><i>${reto(v) ? '✓' : ''}</i><span>Reto: ${v.reto.t}</span><small>Lo revisa tu papá</small></a></li></ol></details>`).join('')}</section>`;
     main.querySelectorAll('[data-nivel]').forEach(a => a.onclick = e => { e.preventDefault(); const d = document.getElementById('nivel-' + a.dataset.nivel); d.open = true; d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); d.querySelector('summary').focus({ preventScroll: true }); });
   }
 
-  const cabeza = (n, t, sub) => `<header class="cab"><div><a class="volver" href="#/">Todos los niveles</a><p class="donde">Nivel ${n.id}: ${n.nombre}</p><h1>${t}</h1><p>${sub}</p></div></header>`;
+  const cabeza = (n, t, sub) => `<header class="cab"><div><a class="volver" href="#inicio">Todos los niveles</a><p class="donde">Nivel ${n.id}: ${n.nombre}</p><h1>${t}</h1><p>${sub}</p></div></header>`;
 
   const resalta = c => esc(c).replace(/(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|(^#\w+[^\n]*)|\b(const|int|float|bool|void|if|else|for|while|return|true|false|unsigned|long|char)\b|\b(\d+(?:\.\d+)?|0x[0-9A-F]+)\b/gm,
     (m, a, b, d, e, f) => `<span class="${a ? 'c1' : b ? 'c2' : d ? 'c3' : e ? 'c4' : 'c5'}">${m}</span>`);
@@ -68,14 +71,14 @@
     const k = LEC.findIndex(l => l.id === id), l = LEC[k];
     if (!l) return inicio();
     const n = l.nivel, ult = n.lecciones.at(-1).id === l.id;
-    const sig = ult ? { h: '#/reto/' + n.id, t: 'Reto del nivel: ' + n.reto.t } : { h: '#/leccion/' + LEC[k + 1].id, t: `${LEC[k + 1].id} ${LEC[k + 1].t}` };
+    const sig = ult ? { h: '#reto-' + n.id, t: 'Reto del nivel: ' + n.reto.t } : { h: hl(LEC[k + 1].id), t: `${LEC[k + 1].id} ${LEC[k + 1].t}` };
     document.title = `${l.id} ${l.t} | Taller de Isaac`;
     const v = l.video;
     main.innerHTML = `${cabeza(n, `${l.id} ${l.t}`, l.meta)}<article class="lec">
       ${l.adulto ? '<p class="aviso junto"><strong>Esta lección se hace con tu papá al lado.</strong></p>' : ''}
       <section><h2>La idea</h2>${l.teoria}</section>
       ${l.juego ? `<section class="juego"><h2>${Juegos[l.juego].t}</h2><div data-juego></div></section>` : ''}
-      ${v ? `<section><h2>Video</h2><div class="video"><button aria-label="Ver video: ${v.titulo}"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span>Ver video</span></button></div><p class="vpie"><b>${v.titulo}</b>${v.canal ? `. Canal: ${v.canal}` : ''}. <a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Abrir en YouTube</a></p></section>` : ''}
+      ${v ? `<section><h2>Video</h2><div class="video">${PREVIA ? `<a class="btn" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Ver en YouTube</a>` : `<button aria-label="Ver video: ${v.titulo}"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span>Ver video</span></button>`}</div><p class="vpie"><b>${v.titulo}</b>${v.canal ? `. Canal: ${v.canal}` : ''}. <a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Abrir en YouTube</a></p></section>` : ''}
       <section><h2>Necesitas</h2><ul class="mats">${l.mats.map(m => `<li>${m}</li>`).join('')}</ul>${l.nota ? `<p class="aviso">${l.nota}</p>` : ''}</section>
       ${l.figs ? `<section><h2>Montaje</h2>${l.figs.map(f => `<figure class="fig"><div class="dg">${Diagrama.svg({ ...f.d, alt: f.pie })}</div><figcaption>${f.pie}</figcaption><details><summary>Ver las conexiones en texto</summary><ul>${Diagrama.lista(f.d).map(x => `<li>${x}</li>`).join('')}</ul></details></figure>`).join('')}</section>` : ''}
       ${l.codigo ? `<section><h2>Código</h2>${l.codigo.map((c, i) => `<div class="cod"><div><b>${c.n}</b><button data-copia="${i}">Copiar</button></div><pre tabindex="0"><code>${resalta(c.c)}</code></pre></div>`).join('')}</section>` : ''}
@@ -106,9 +109,9 @@
     document.title = `Reto ${n.id} | Taller de Isaac`;
     const r = E.retos[n.id] || { c: [] }, sig = NIVELES[n.id + 1], faltan = n.lecciones.filter(l => !lista(l));
     main.innerHTML = `${cabeza(n, 'Reto: ' + n.reto.t, n.reto.d)}<article class="lec">
-      ${faltan.length ? `<p class="aviso">Antes del reto te falta terminar: ${faltan.map(l => `<a href="#/leccion/${l.id}">${l.id} ${l.t}</a>`).join(', ')}.</p>` : ''}
+      ${faltan.length ? `<p class="aviso">Antes del reto te falta terminar: ${faltan.map(l => `<a href="${hl(l.id)}">${l.id} ${l.t}</a>`).join(', ')}.</p>` : ''}
       <section class="prac"><h2>Lo que tu papá debe comprobar</h2><p>Hazlo sin mirar las lecciones. Si te trabas, vuelve, repasa y empieza otra vez.</p><ol>${n.reto.c.map((c, i) => `<li><label><input type="checkbox" data-c="${i}" ${r.c.includes(i) ? 'checked' : ''}><span>${c}</span></label></li>`).join('')}</ol></section>
-      <footer class="cierre"><p data-estado role="status"></p>${sig ? `<a class="btn" href="#/leccion/${sig.lecciones[0].id}">Nivel ${sig.id}: ${sig.nombre}</a>` : '<a class="btn" href="#/">Ver todo el recorrido</a>'}</footer></article>`;
+      <footer class="cierre"><p data-estado role="status"></p>${sig ? `<a class="btn" href="${hl(sig.lecciones[0].id)}">Nivel ${sig.id}: ${sig.nombre}</a>` : '<a class="btn" href="#inicio">Ver todo el recorrido</a>'}</footer></article>`;
     const estado = () => main.querySelector('[data-estado]').innerHTML = reto(n) ? `<strong>Reto superado</strong> el ${E.retos[n.id].f}.` : `${(E.retos[n.id]?.c || []).length} de ${n.reto.c.length} comprobados.`;
     estado();
     main.querySelectorAll('[data-c]').forEach(c => c.onchange = () => { const m = [...main.querySelectorAll('[data-c]:checked')].map(x => +x.dataset.c); E.retos[n.id] = { c: m, f: new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) }; salvar(); estado(); });
@@ -117,10 +120,10 @@
   function papa() {
     document.title = 'Para papá | Taller de Isaac';
     const h = Math.round(LEC.reduce((s, l) => s + l.min, 0) / 60), ad = LEC.filter(l => l.adulto);
-    main.innerHTML = `<header class="cab"><div><a class="volver" href="#/">Todos los niveles</a><h1>Para papá</h1><p>Qué revisar, qué falta comprar y cómo cuidar el avance.</p></div></header><article class="lec">
+    main.innerHTML = `<header class="cab"><div><a class="volver" href="#inicio">Todos los niveles</a><h1>Para papá</h1><p>Qué revisar, qué falta comprar y cómo cuidar el avance.</p></div></header><article class="lec">
       <section><h2>Cómo va</h2><p><strong>${total()} de ${LEC.length}</strong> lecciones y <strong>${NIVELES.filter(reto).length} de ${NIVELES.length}</strong> retos.</p><table><thead><tr><th>Nivel</th><th>Lecciones</th><th>Reto</th></tr></thead><tbody>${NIVELES.map(n => `<tr><td>${n.id}. ${n.nombre}</td><td>${hechas(n)} de ${n.lecciones.length}</td><td>${reto(n) ? E.retos[n.id].f : 'Pendiente'}</td></tr>`).join('')}</tbody></table></section>
-      <section><h2>Guardar el avance</h2><p>El avance vive en este navegador. Si cambian de equipo o borran los datos, se pierde. Descarguen una copia de vez en cuando.</p>${guarda ? '' : '<p class="aviso">Este navegador no está dejando guardar el avance. Revisa que no estés en modo incógnito.</p>'}<div class="fila"><button class="btn" data-baja>Descargar copia</button><label class="btn sec">Recuperar una copia<input type="file" accept="application/json" data-sube></label></div><p data-msg role="status"></p></section>
-      <section><h2>Lecciones para acompañar</h2><p>Hay calor, vidrio o baterías de por medio. Quédate al lado:</p><ul>${ad.map(l => `<li><a href="#/leccion/${l.id}">${l.id} ${l.t}</a></li>`).join('')}</ul></section>
+      <section><h2>Guardar el avance</h2><p>El avance vive en este navegador. Si cambian de equipo o borran los datos, se pierde. Descarguen una copia de vez en cuando.</p>${guarda ? '' : '<p class="aviso">Este navegador no está dejando guardar el avance. Revisa que no estés en modo incógnito.</p>'}${PREVIA ? '<p class="aviso">Esta es la vista previa: descargar la copia solo funciona en la página publicada en GitHub.</p>' : ''}<div class="fila"><button class="btn" data-baja ${PREVIA ? 'hidden' : ''}>Descargar copia</button><label class="btn sec">Recuperar una copia<input type="file" accept="application/json" data-sube></label></div><p data-msg role="status"></p></section>
+      <section><h2>Lecciones para acompañar</h2><p>Hay calor, vidrio o baterías de por medio. Quédate al lado:</p><ul>${ad.map(l => `<li><a href="${hl(l.id)}">${l.id} ${l.t}</a></li>`).join('')}</ul></section>
       <section><h2>Lo que no se ve en las fotos del kit</h2><p>Puede que ya lo tengas. Conviene confirmarlo antes de llegar a cada nivel.</p><table><thead><tr><th>Pieza</th><th>Para el nivel</th><th>¿Indispensable?</th></tr></thead><tbody>
         ${[['Cautín, ojalá con temperatura regulable, y su soporte', 3, 'Sí'], ['Gafas de seguridad', 3, 'Sí'], ['Resistencias de 220 a 330 Ω, si las tuyas son de otro valor', 2, 'Según lo que mida en la lección 1.3'], ['Malla o bomba desoldadora', 3, 'Muy recomendable'], ['Cortafrío pequeño', 3, 'Muy recomendable'], ['Cable micro-USB de datos para el ESP32', 7, 'Sí'], ['Flux en pasta o gel para electrónica', 8, 'Sí'], ['Alambre esmaltado de 0,1 a 0,2 mm', 8, 'Se puede sacar de un audífono viejo'], ['Memoria 24C02 en formato DIP-8', 8, 'Opcional'], ['Placa perforada', 9, 'Sí']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
       <section><h2>Ritmo sugerido</h2><p>Son unas ${h} horas de lecciones, más los retos. Con dos o tres sesiones de una hora por semana toma entre tres y cinco meses. Es mejor una sesión corta y terminada que una larga a medias.</p></section>
@@ -134,16 +137,18 @@
         const L = o => Array.isArray(o) ? o.filter(Number.isInteger) : [], N = vacio();
         LEC.forEach(l => { if (d.pasos[l.id]) N.pasos[l.id] = L(d.pasos[l.id]); if (d.quiz[l.id]) N.quiz[l.id] = L(d.quiz[l.id]); if (typeof d.notas[l.id] === 'string') N.notas[l.id] = d.notas[l.id]; });
         NIVELES.forEach(n => { const r = d.retos[n.id]; if (r) N.retos[n.id] = { c: L(r.c), f: esc(String(r.f || '')) }; });
-        if (total() && !confirm('Esto reemplaza el avance que hay en este equipo. ¿Continuar?')) return;
-        E = N; salvar(); papa(); main.querySelector('[data-msg]').textContent = 'Avance recuperado.';
+        const poner = () => { E = N; salvar(); papa(); main.querySelector('[data-msg]').textContent = 'Avance recuperado.'; };
+        if (!total()) return poner();
+        msg.innerHTML = 'Esto reemplaza el avance que hay en este equipo. <button class="btn">Reemplazar</button>';
+        msg.querySelector('button').onclick = poner;
       } catch { msg.textContent = 'Ese archivo no es una copia del avance. Busca el que se llama avance-taller.json.'; }
     };
   }
 
   function ruta() {
-    const [, a, b] = location.hash.split('/');
-    if (a === 'leccion') leccion(b); else if (a === 'reto') paginaReto(b); else if (a === 'papa') papa(); else inicio();
-    document.querySelectorAll('.barra a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === (a === 'papa' ? '#/papa' : '#/')));
+    const h = location.hash.slice(1), m = h.match(/^leccion-(\d+)-(\d+)$/), r = h.match(/^reto-(\d+)$/);
+    if (m) leccion(m[1] + '.' + m[2]); else if (r) paginaReto(r[1]); else if (h === 'papa') papa(); else inicio();
+    document.querySelectorAll('.barra a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === (h === 'papa' ? '#papa' : '#inicio')));
     scrollTo(0, 0);
   }
   addEventListener('hashchange', () => { ruta(); main.focus({ preventScroll: true }); });

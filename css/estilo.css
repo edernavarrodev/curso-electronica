@@ -131,6 +131,8 @@ p code,td code,dd code,li code{background:#DDEBF2;padding:.1em .3em;border-radiu
 .video img{width:100%;height:100%;object-fit:cover;opacity:.75}
 .video span{position:absolute;left:18px;bottom:18px;background:var(--esponja);font-weight:700;padding:11px 18px;border-radius:5px}
 .video iframe{width:100%;height:100%;border:0}
+.video>.btn{position:absolute;left:18px;bottom:18px}
+[hidden]{display:none!important}
 .vpie{margin-top:10px!important}
 .mats{columns:2;column-gap:32px}.mats li{break-inside:avoid;margin:0;padding:3px 0}
 .cod{background:#0B2533;color:#E6F0F4;border-radius:6px;margin-bottom:18px;overflow:hidden}

@@ -624,8 +624,8 @@ void loop() {
   lecciones: [
   { id: '9.1', t: 'Escoger y diseñar', min: 60,
     meta: 'Pasar de una idea a un plano y una lista de materiales.',
-    teoria: `<p>Un proyecto se termina cuando se planea pequeño. Estos tres se pueden hacer con lo que ya tienes:</p>
-<dl><dt>Estación de clima</dt><dd>DHT11, sensor de agua, OLED y una página web con el ESP32.</dd><dt>Caja con clave</dt><dd>Tres botones, una clave que se guarda en EEPROM, RGB que dice si acertaste y mensajes en la OLED.</dd><dt>Luz que escucha</dt><dd>Sensor de sonido, LED RGB y perilla de sensibilidad. Cambia de color con aplausos o música.</dd></dl>
+    teoria: `<p>Un proyecto se termina cuando se planea pequeño. Los tres primeros se pueden hacer con lo que ya tienes:</p>
+<dl><dt>Estación de clima</dt><dd>DHT11, sensor de agua, OLED y una página web con el ESP32.</dd><dt>Caja con clave</dt><dd>Tres botones, una clave que se guarda en EEPROM, RGB que dice si acertaste y mensajes en la OLED.</dd><dt>Luz que escucha</dt><dd>Sensor de sonido, LED RGB y perilla de sensibilidad. Cambia de color con aplausos o música.</dd><dt>Robot a control remoto</dt><dd>Un carrito que manejas desde el celular con la página del ESP32. Este pide comprar un chasis con dos motores, un controlador de motores y un portapilas. Los motores nunca se conectan directo a los pines: consumen mucho más de lo que un pin aguanta.</dd><dt>Equipo rescatado</dt><dd>Un aparato dañado de la casa, de pilas o USB: encuentras la falla, lo reparas y entregas el informe. Nada que se conecte al tomacorriente.</dd></dl>
 <p>También puedes inventar el tuyo. La prueba es sencilla: ¿puedes explicar en una frase qué hace y para quién?</p>
 <p>Un buen diseño tiene un <strong>diagrama de bloques</strong> (entradas, cerebro, salidas), un plano de conexiones con números de pin y una <strong>versión mínima</strong>: lo más pequeño que ya sirve. Eso se construye primero.</p>`,
     video: V('lcHDpwqKUbM', 'Construyo un proyecto desde cero: esquema, placa y soldadura'),

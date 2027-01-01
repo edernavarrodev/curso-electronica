@@ -11,6 +11,7 @@ y abrir http://localhost:8000
 | Archivo | Qué tiene |
 |---|---|
 | `js/niveles-a.js`, `js/niveles-b.js` | Todo el contenido: textos, pasos, código, preguntas y videos |
+| `js/conceptos.js` | Diccionario: qué es cada pieza o término, para qué sirve, dibujo y video |
 | `js/diagrama.js` | Dibuja los montajes en protoboard |
 | `js/juegos.js` | Simuladores |
 | `js/app.js` | Páginas y avance |

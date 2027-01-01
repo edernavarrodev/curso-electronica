@@ -59,7 +59,87 @@
     return `<div class="regla" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${n}" aria-label="Lecciones terminadas"><div class="lleno" style="width:${n / N * 100}%"></div>${Array.from({ length: N + 1 }, (_, i) => `<i style="left:${i / N * 100}%" class="${i % 5 ? '' : 'g'}${n && i <= n ? ' m' : ''}">${i % 5 ? '' : `<b>${i}</b>`}</i>`).join('')}</div>`;
   };
 
+  // ---------- videos ----------
+  const yt = v => `https://www.youtube.com/watch?v=${v.id}`;
+  const marco = v => `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0" title="${v.titulo}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+  const pie = v => `<p class="vpie"><b>${v.titulo}</b>${v.canal ? `. Canal: ${v.canal}` : ''}. <a href="${yt(v)}" target="_blank" rel="noopener">Abrir en YouTube</a></p>`;
+  const datos = v => `data-video="${v.id}" data-titulo="${v.titulo}"`;
+  const video = v => `<div class="video">${PREVIA ? `<a class="btn" href="${yt(v)}" target="_blank" rel="noopener">Ver en YouTube</a>` : `<button ${datos(v)} aria-label="Ver video: ${v.titulo}"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span>Ver video</span></button>`}</div>${pie(v)}`;
+
+  // ---------- conceptos clave ----------
+  const CON = typeof CONCEPTOS === 'undefined' ? [] : CONCEPTOS;
+  const DIB = typeof DIBUJOS === 'undefined' ? {} : DIBUJOS;
+  const conDe = n => CON.filter(c => c.l.startsWith(n + '.'));
+  const dibujo = c => DIB[c.d] ? `<div class="dibs">${DIB[c.d].map(([t, x]) => `<figure><svg viewBox="0 0 130 80" aria-hidden="true">${x}</svg><figcaption>${t}</figcaption></figure>`).join('')}</div>` : '';
+  const ficha = (c, h) => `<${h}>${c.n}</${h}><p>${c.que}</p>${dibujo(c)}<p><b>Para qué sirve.</b> ${c.sirve}</p>${c.como ? `<p><b>Compáralo con esto.</b> ${c.como}</p>` : ''}${c.mesa ? `<p><b>En tu mesa.</b> ${c.mesa}</p>` : ''}`;
+  const tarjeta = c => `<article class="con" id="c-${c.id}">${ficha(c, 'h3')}${c.v ? `<div class="vcon">${PREVIA ? `<a class="btn sec" href="${yt(c.v)}" target="_blank" rel="noopener">Ver en YouTube</a>` : `<button class="btn sec" ${datos(c.v)}>Ver video</button>`}<small>${c.v.titulo}${c.v.canal ? `, de ${c.v.canal}` : ''}</small></div>` : ''}<a class="donde" href="${hl(c.l)}">Se practica en la lección ${c.l}</a></article>`;
+
+  const dlg = document.createElement('dialog');
+  dlg.className = 'ficha'; dlg.setAttribute('aria-labelledby', 'ficha-t');
+  document.body.append(dlg);
+  dlg.addEventListener('close', () => { dlg.innerHTML = ''; });
+  dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-cierra]')) dlg.close(); });
+  function abreFicha(id) {
+    const c = CON.find(x => x.id === id); if (!c) return;
+    dlg.innerHTML = `<div class="dentro"><button class="cierra" data-cierra aria-label="Cerrar">Cerrar</button>${ficha(c, 'h2').replace('<h2>', '<h2 id="ficha-t">')}${c.v ? video(c.v) : ''}</div>`;
+    dlg.showModal(); dlg.scrollTop = 0;
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-concepto]');
+    if (t) { e.preventDefault(); return abreFicha(t.dataset.concepto); }
+    const b = e.target.closest('[data-video]');
+    if (!b) return;
+    const v = { id: b.dataset.video, titulo: b.dataset.titulo }, caja = b.closest('.video');
+    if (caja) caja.innerHTML = marco(v);
+    else b.closest('.vcon').innerHTML = `<div class="video">${marco(v)}</div><small>${v.titulo}. <a href="${yt(v)}" target="_blank" rel="noopener">Abrir en YouTube</a></small>`;
+  });
+
+  /* Subraya cada concepto la primera vez que aparece en un bloque, para tocarlo y ver qué es */
+  const patron = nivel => {
+    const u = CON.filter(c => c.a && !(c.desde > nivel)).sort((a, b) => b.a.length - a.a.length);
+    const re = u.map(c => new RegExp('(?<![\\wáéíóúüñÁÉÍÓÚÑ-])(?:' + c.a + ')(?![\\wáéíóúüñÁÉÍÓÚÑ-])', /^(Arduino|HIGH|RAM|PWM|SMD|FPC|GND|I²C|HTML|OUTPUT|kΩ|EEPROM|BIOS)/.test(c.a) ? '' : 'i'));
+    return { u, re };
+  };
+  function subraya(bloques, nivel) {
+    const { u, re } = patron(nivel), visto = new Set();
+    for (const b of bloques) {
+      const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), nodos = [];
+      while (w.nextNode()) if (!w.currentNode.parentElement.closest('a,button,code,pre,summary,h2,h3,legend,svg,textarea,.formula,[data-juego]')) nodos.push(w.currentNode);
+      for (let n of nodos) for (;;) {
+        let m, q = -1;
+        re.forEach((x, i) => { if (visto.has(u[i].id)) return; const k = x.exec(n.data); if (k && (!m || k.index < m.index || (k.index === m.index && k[0].length > m[0].length))) { m = k; q = i; } });
+        if (!m) break;
+        const t = n.splitText(m.index), resto = t.splitText(m[0].length), e = document.createElement('button');
+        e.type = 'button'; e.className = 'ter'; e.dataset.concepto = u[q].id; e.title = 'Ver qué es: ' + u[q].n; e.textContent = t.data;
+        t.replaceWith(e); visto.add(u[q].id); n = resto;
+      }
+    }
+  }
+
   // ---------- páginas ----------
+  const plana = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/<[^>]+>/g, '').toLowerCase();
+  function diccionario() {
+    document.title = 'Diccionario | Taller de Isaac';
+    main.innerHTML = `<header class="cab"><div><a class="volver" href="#inicio">Todos los niveles</a><h1>Diccionario</h1><p>Qué es cada pieza y cada palabra del curso, para qué sirve y un video cuando ayuda verlo.</p></div></header><div class="dic">
+      <label for="busca"><b>Busca una palabra</b></label><input id="busca" type="search" autocomplete="off" placeholder="Por ejemplo: potenciómetro"><p data-hay role="status"></p>
+      ${NIVELES.map(n => `<section data-grupo><h2>Nivel ${n.id}. ${n.nombre}</h2><div class="cons">${conDe(n.id).map(tarjeta).join('')}</div></section>`).join('')}</div>`;
+    const q = main.querySelector('#busca'), hay = main.querySelector('[data-hay]');
+    const ix = CON.map(c => ({ e: document.getElementById('c-' + c.id), n: plana(c.n + ' ' + (c.otros || '')), t: plana([c.que, c.sirve, c.como, c.mesa].join(' ')) }));
+    q.oninput = () => {
+      const b = plana(q.value.trim());
+      let si = ix.filter(x => x.n.includes(b)); if (!si.length) si = ix.filter(x => x.t.includes(b));
+      ix.forEach(x => { x.e.hidden = !si.includes(x); });
+      main.querySelectorAll('[data-grupo]').forEach(g => { g.hidden = !g.querySelector('.con:not([hidden])'); });
+      hay.textContent = !b ? '' : si.length ? `${si.length} ${si.length === 1 ? 'resultado' : 'resultados'}` : 'Esa palabra no está. Prueba con una parte de ella o escríbela en tu bitácora para preguntarla.';
+    };
+  }
+  function conceptosNivel(id) {
+    const n = NIVELES[+id]; if (!n) return inicio();
+    document.title = `Conceptos del nivel ${n.id} | Taller de Isaac`;
+    const l = n.lecciones[0];
+    main.innerHTML = `${cabeza(n, 'Conceptos clave', 'Las palabras y piezas nuevas de este nivel. Léelas antes de empezar y vuelve cuando se te olvide una.')}<div class="dic"><div class="cons">${conDe(n.id).map(tarjeta).join('')}</div><footer class="cierre"><a href="#diccionario">Ver el diccionario completo</a><a class="btn" href="${hl(l.id)}">${l.id} ${l.t}</a></footer></div>`;
+  }
+
   function inicio() {
     const p = pendiente(), n = total();
     document.title = 'Taller de Isaac';
@@ -69,7 +149,7 @@
       <div class="medida"><p><strong>${n}</strong> de ${LEC.length} lecciones. Cada una suma un centímetro.${p ? ` Con una lección o un reto al día, seis días a la semana, terminas hacia el ${meta()}.` : ''}</p>${regla()}<p class="nube" data-estado-nube></p></div></section>
       <section class="niveles"><h2>El recorrido</h2><p class="intro">Ve en orden: cada nivel usa lo del anterior. Un nivel queda completo cuando terminas sus lecciones y tu papá ve funcionar el reto.</p>
       ${NIVELES.map(v => `<details id="nivel-${v.id}" ${p && (p.id === 'r' + v.id || p.id.startsWith(v.id + '.')) ? 'open' : ''}><summary>${icono(v.icono)}<span><b>Nivel ${v.id}. ${v.nombre}</b><small>${v.resumen}</small></span><em>${nivelListo(v) ? 'Completo' : hechas(v) + '/' + v.lecciones.length}</em></summary>
-        <ol>${v.lecciones.map(l => `<li class="${lista(l) ? 'ok' : empezada(l) ? 'va' : ''}"><a href="${hl(l.id)}"><i>${lista(l) ? '✓' : ''}</i><span>${l.id} ${l.t}</span><small>${l.adulto ? 'Con tu papá, ' : ''}${l.min} min</small></a></li>`).join('')}
+        <ol>${conDe(v.id).length ? `<li class="clave"><a href="#conceptos-${v.id}"><i>Aa</i><span>Conceptos clave</span><small>${conDe(v.id).length} palabras</small></a></li>` : ''}${v.lecciones.map(l => `<li class="${lista(l) ? 'ok' : empezada(l) ? 'va' : ''}"><a href="${hl(l.id)}"><i>${lista(l) ? '✓' : ''}</i><span>${l.id} ${l.t}</span><small>${l.adulto ? 'Con tu papá, ' : ''}${l.min} min</small></a></li>`).join('')}
         <li class="reto ${reto(v) ? 'ok' : ''}"><a href="#reto-${v.id}"><i>${reto(v) ? '✓' : ''}</i><span>Reto: ${v.reto.t}</span><small>Lo revisa tu papá</small></a></li></ol></details>`).join('')}</section>`;
     main.querySelectorAll('[data-nivel]').forEach(a => a.onclick = e => { e.preventDefault(); const d = document.getElementById('nivel-' + a.dataset.nivel); d.open = true; d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); d.querySelector('summary').focus({ preventScroll: true }); });
   }
@@ -88,12 +168,13 @@
     const n = l.nivel, ult = n.lecciones.at(-1).id === l.id;
     const sig = ult ? { h: '#reto-' + n.id, t: 'Reto del nivel: ' + n.reto.t } : { h: hl(LEC[k + 1].id), t: `${LEC[k + 1].id} ${LEC[k + 1].t}` };
     document.title = `${l.id} ${l.t} | Taller de Isaac`;
-    const v = l.video;
+    const v = l.video, nuevas = CON.filter(c => c.l === l.id);
     main.innerHTML = `${cabeza(n, `${l.id} ${l.t}`, l.meta)}<article class="lec">
       ${l.adulto ? '<p class="aviso junto"><strong>Esta lección se hace con tu papá al lado.</strong></p>' : ''}
-      <section><h2>La idea</h2>${l.teoria}</section>
+      ${nuevas.length ? `<section class="claves"><h2>Palabras clave</h2><p>Esto es lo nuevo de esta lección. Toca una para ver un dibujo, un ejemplo o un video.</p><div>${nuevas.map(c => `<button data-concepto="${c.id}"><b>${c.n}</b><span>${c.que}</span><em>Ver más</em></button>`).join('')}</div></section>` : ''}
+      <section data-idea><h2>La idea</h2>${l.teoria}</section>
       ${l.juego ? `<section class="juego"><h2>${Juegos[l.juego].t}</h2><div data-juego></div></section>` : ''}
-      ${v ? `<section><h2>Video</h2><div class="video">${PREVIA ? `<a class="btn" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Ver en YouTube</a>` : `<button aria-label="Ver video: ${v.titulo}"><img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span>Ver video</span></button>`}</div><p class="vpie"><b>${v.titulo}</b>${v.canal ? `. Canal: ${v.canal}` : ''}. <a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">Abrir en YouTube</a></p></section>` : ''}
+      ${v ? `<section><h2>Video</h2>${video(v)}</section>` : ''}
       <section><h2>Necesitas</h2><ul class="mats">${l.mats.map(m => `<li>${m}</li>`).join('')}</ul>${l.nota ? `<p class="aviso">${l.nota}</p>` : ''}</section>
       ${l.figs ? `<section><h2>Montaje</h2>${l.figs.map(f => `<figure class="fig"><div class="dg">${Diagrama.svg({ ...f.d, alt: f.pie })}</div><figcaption>${f.pie}</figcaption><details><summary>Ver las conexiones en texto</summary><ul>${Diagrama.lista(f.d).map(x => `<li>${x}</li>`).join('')}</ul></details></figure>`).join('')}</section>` : ''}
       ${l.codigo ? `<section><h2>Código</h2>${l.codigo.map((c, i) => `<div class="cod"><div><b>${c.n}</b><button data-copia="${i}">Copiar</button></div><pre tabindex="0"><code>${resalta(c.c)}</code></pre></div>`).join('')}</section>` : ''}
@@ -104,6 +185,8 @@
       <section><h2><label for="nota">Tu bitácora</label></h2><p>Escribe lo que mediste, lo que falló y cómo lo arreglaste.</p><textarea id="nota" rows="5">${esc(E.notas[l.id] || '')}</textarea></section>
       <footer class="cierre"><p data-estado role="status"></p><a class="btn" href="${sig.h}">${sig.t}</a></footer></article>`;
 
+    subraya([main.querySelector('[data-idea]')], n.id);
+    subraya(main.querySelectorAll('.mats, .mats + .aviso, .prac, .fig figcaption'), n.id);
     if (l.juego) Juegos[l.juego].m(main.querySelector('[data-juego]'));
     const estado = () => { const c = cuenta(l); main.querySelector('[data-estado]').innerHTML = lista(l) ? '<strong>Lección terminada.</strong> Sumaste un centímetro.' : `Llevas ${c.p} de ${c.pt} pasos y ${c.q} de ${c.qt} preguntas.`; };
     estado();
@@ -114,8 +197,6 @@
       else { b.classList.add('mal'); b.disabled = true; p.textContent = 'Esa no es. Vuelve a “La idea” y prueba otra.'; }
     }));
     main.querySelectorAll('[data-copia]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(l.codigo[b.dataset.copia].c); b.textContent = 'Copiado'; } catch { b.textContent = 'Selecciónalo y copia a mano'; } setTimeout(() => b.textContent = 'Copiar', 2000); });
-    const vb = main.querySelector('.video button');
-    if (vb) vb.onclick = () => { vb.parentNode.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0" title="${v.titulo}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`; };
     main.querySelector('#nota').oninput = e => { E.notas[l.id] = e.target.value; salvar('notas', l.id); };
   }
 
@@ -138,6 +219,7 @@
     main.innerHTML = `<header class="cab"><div><a class="volver" href="#inicio">Todos los niveles</a><h1>Para papá</h1><p>Qué revisar, qué falta comprar y cómo cuidar el avance.</p></div></header><article class="lec">
       <section><h2>Cómo va</h2><p><strong>${total()} de ${LEC.length}</strong> lecciones y <strong>${NIVELES.filter(reto).length} de ${NIVELES.length}</strong> retos.</p><table><thead><tr><th>Nivel</th><th>Lecciones</th><th>Reto</th></tr></thead><tbody>${NIVELES.map(n => `<tr><td>${n.id}. ${n.nombre}</td><td>${hechas(n)} de ${n.lecciones.length}</td><td>${reto(n) ? esc(E.retos[n.id].f) : 'Pendiente'}</td></tr>`).join('')}</tbody></table></section>
       <section><h2>Guardar el avance</h2>${!Nube.hay ? '<p>Por ahora el avance vive solo en este navegador. Descarguen una copia de vez en cuando.</p>' : Nube.clave ? `<p>El avance se guarda en la nube y también en este navegador. Si falla internet, se puede seguir: se sube al volver la conexión.</p><p>Para seguir en otro navegador, abran la página allá y escriban la clave del taller, o usen este enlace. Quien lo tenga puede ver y cambiar el avance.</p><div class="fila"><button class="btn sec" data-enlace>Copiar enlace para otro equipo</button><button class="btn sec" data-fuera>Desconectar este navegador</button></div>` : `<form data-conecta><label for="clave"><b>Clave del taller</b></label><p>Escríbela una sola vez en cada navegador. Lo que ya se avanzó aquí se suma a lo que haya en la nube.</p><div class="fila"><input id="clave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" required><button class="btn">Conectar</button></div></form>`}<p data-nube role="status"></p><h3>Copia en un archivo</h3>${guarda ? '' : '<p class="aviso">Este navegador no está dejando guardar el avance. Revisa que no estés en modo incógnito.</p>'}${PREVIA ? '<p class="aviso">Esta es la vista previa: descargar la copia solo funciona en la página publicada en GitHub.</p>' : ''}<div class="fila"><button class="btn" data-baja ${PREVIA ? 'hidden' : ''}>Descargar copia</button><label class="btn sec">Recuperar una copia<input type="file" accept="application/json" data-sube></label></div><p data-msg role="status"></p></section>
+      <section><h2>Si no entiende una palabra</h2><p>En las lecciones, las palabras subrayadas con puntos se pueden tocar: muestran qué es cada cosa, para qué sirve y, casi siempre, un video. Están todas en el <a href="#diccionario">diccionario</a>.</p></section>
       <section><h2>Lecciones para acompañar</h2><p>Hay calor, vidrio o baterías de por medio. Quédate al lado:</p><ul>${ad.map(l => `<li><a href="${hl(l.id)}">${l.id} ${l.t}</a></li>`).join('')}</ul></section>
       <section><h2>Lo que no se ve en las fotos del kit</h2><p>Puede que ya lo tengas. Conviene confirmarlo antes de llegar a cada nivel.</p><table><thead><tr><th>Pieza</th><th>Para el nivel</th><th>¿Indispensable?</th></tr></thead><tbody>
         ${[['Cautín, ojalá con temperatura regulable, y su soporte', 3, 'Sí'], ['Gafas de seguridad', 3, 'Sí'], ['Resistencias de 220 a 330 Ω, si las tuyas son de otro valor', 2, 'Según lo que mida en la lección 1.3'], ['Malla o bomba desoldadora', 3, 'Muy recomendable'], ['Cortafrío pequeño', 3, 'Muy recomendable'], ['Cable micro-USB de datos para el ESP32', 7, 'Sí'], ['Flux en pasta o gel para electrónica', 8, 'Sí'], ['Alambre esmaltado de 0,1 a 0,2 mm', 8, 'Se puede sacar de un audífono viejo'], ['Memoria 24C02 en formato DIP-8', 8, 'Opcional'], ['Placa perforada', 9, 'Sí'], ['Chasis con 2 motores, controlador DRV8833 o L298N y portapilas AA', 9, 'Solo si escoge el robot']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
@@ -181,7 +263,7 @@
       const id = m[1] + '.' + m[2], v = o => JSON.stringify([o.pasos[id], o.quiz[id], o.notas[id]]);
       if (v(antes) === v(E) || main.querySelector('iframe') || document.activeElement?.id === 'nota') return;
     }
-    if (document.activeElement?.id === 'clave') return;
+    if (document.activeElement?.id === 'clave' || /^#(conceptos|diccionario)/.test(location.hash)) return;
     ruta(); scrollTo(0, y);
   }
 
@@ -192,9 +274,10 @@
       if (Nube.hay) Nube.conectar(k[1]).then(x => { if (x === 'al-dia') ruta(); else { const e = main.querySelector('[data-estado-nube]'); if (e) e.innerHTML = 'No se pudo conectar con ese enlace. <a href="#papa">Escribir la clave</a>'; } });
       return;
     }
-    const h = location.hash.slice(1), m = h.match(/^leccion-(\d+)-(\d+)$/), r = h.match(/^reto-(\d+)$/);
-    if (m) leccion(m[1] + '.' + m[2]); else if (r) paginaReto(r[1]); else if (h === 'papa') papa(); else inicio();
-    document.querySelectorAll('.barra a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === (h === 'papa' ? '#papa' : '#inicio')));
+    const h = location.hash.slice(1), m = h.match(/^leccion-(\d+)-(\d+)$/), r = h.match(/^reto-(\d+)$/), k2 = h.match(/^conceptos-(\d+)$/);
+    if (dlg.open) dlg.close();
+    if (m) leccion(m[1] + '.' + m[2]); else if (r) paginaReto(r[1]); else if (k2) conceptosNivel(k2[1]); else if (h === 'diccionario') diccionario(); else if (h === 'papa') papa(); else inicio();
+    document.querySelectorAll('.barra a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === (h === 'papa' || h === 'diccionario' ? '#' + h : '#inicio')));
     pintaNube();
     scrollTo(0, 0);
   }

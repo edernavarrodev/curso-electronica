@@ -156,6 +156,32 @@ fieldset{border:0;padding:0;margin:0 0 28px;min-width:0}legend{font-weight:680;p
 textarea{width:100%;border:1.5px solid #7E95A1;border-radius:5px;padding:12px;background:#fff;resize:vertical}
 .cierre{margin-top:40px;padding-top:24px;border-top:4px solid var(--tapete);display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
 .cierre p{margin:0}
+/* Conceptos */
+.ter{all:unset;cursor:pointer;text-decoration:underline dotted 2px var(--tapete);text-underline-offset:4px}
+.ter:hover{background:#DDEBF2}.ter:focus-visible{outline:3px solid var(--naranja);outline-offset:2px}
+.claves>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.claves button{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--papel);border:1px solid var(--linea);border-radius:6px;padding:14px 16px;line-height:1.45}
+.claves button:hover{border-color:var(--tapete);background:#F5FAFC}
+.claves b{font-size:1.08rem;font-weight:720}.claves em{font-style:normal;color:#05608F;text-decoration:underline;margin-top:auto;padding-top:4px}
+.dic{max-width:1120px;margin:0 auto;padding:30px 20px 80px}
+.dic h2{font-size:1.6rem;font-weight:740;margin:36px 0 16px}
+#busca{display:block;width:100%;max-width:30em;margin:8px 0;border:1.5px solid #7E95A1;border-radius:5px;padding:12px 14px;background:#fff}
+.cons{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.con{background:var(--papel);border:1px solid var(--linea);border-radius:6px;padding:20px 22px;display:flex;flex-direction:column;min-width:0}
+.con h3{font-size:1.3rem;font-weight:740;margin:0 0 8px}.con p{margin:0 0 12px}
+.con .donde{margin-top:auto;padding-top:6px}
+.dibs{display:flex;flex-wrap:wrap;gap:12px;margin:2px 0 14px}
+.dibs figure{margin:0;flex:1 1 120px;max-width:210px;background:var(--mesa);border-radius:5px;padding:10px 10px 6px;text-align:center}
+.dibs svg{display:block;width:100%;overflow:visible}.dibs text{font-family:Archivo,sans-serif}
+.dibs figcaption{font-size:.92rem;color:var(--suave);margin-top:4px;line-height:1.3}
+.vcon{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:2px 0 12px}.vcon small{flex:1 1 12em;color:var(--suave);font-size:.95rem;line-height:1.35}
+.vcon .video{flex:1 1 100%}
+.ficha{border:0;border-radius:8px;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 32px);color:var(--tinta);overflow:auto}
+.ficha::backdrop{background:rgba(5,40,60,.6)}
+.ficha .dentro{padding:22px 24px 24px}.ficha h2{font-size:1.7rem;font-weight:760;margin:0 90px 12px 0}.ficha p{margin:0 0 12px}
+.cierra{position:absolute;right:16px;top:18px;border:1.5px solid #7E95A1;background:#fff;border-radius:5px;padding:7px 13px;font-weight:620}
+.niveles li.clave i{border:0;background:var(--esponja);border-radius:4px;font-size:.78rem}
+@media(max-width:720px){.cons,.claves>div{grid-template-columns:1fr}}
 .nube{margin-top:14px!important;min-height:1.6em}.nube a{color:#fff}
 #clave{border:1.5px solid #7E95A1;border-radius:5px;padding:11px 14px;background:#fff;width:17em;max-width:100%;font-family:"JetBrains Mono",monospace}
 .fila{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}

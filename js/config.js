@@ -1,5 +1,5 @@
-/* Conexión con Supabase para guardar el avance en la nube.
-   Las dos salen de Supabase > Project Settings > API. La llave es la pública
-   (publishable o anon), nunca la secreta ni service_role.
-   La clave del taller NO va aquí: se escribe en cada navegador. */
-const NUBE = { url: '', llave: '' };
+/* Conexión con Google para guardar el avance de cada persona.
+   script:  la dirección de la aplicación web de Apps Script (termina en /exec)
+   cliente: el ID de cliente de Google (termina en .apps.googleusercontent.com)
+   Ninguno de los dos es secreto. Mientras estén vacíos, el avance queda en el navegador. */
+const NUBE = { script: '', cliente: '' };

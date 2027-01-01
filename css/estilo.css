@@ -13,6 +13,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 
 .barra{display:flex;gap:4px;padding:10px max(20px,calc((100% - 1120px)/2));background:var(--hondo)}
+[data-yo]{margin-left:auto;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .barra a{color:#fff;text-decoration:none;padding:6px 12px;border-radius:4px}
 .barra a[aria-current]{background:var(--tapete);font-weight:650}
 
@@ -183,8 +184,10 @@ textarea{width:100%;border:1.5px solid #7E95A1;border-radius:5px;padding:12px;ba
 .niveles li.clave i{border:0;background:var(--esponja);border-radius:4px;font-size:.78rem}
 @media(max-width:720px){.cons,.claves>div{grid-template-columns:1fr}}
 .nube{margin-top:14px!important;min-height:1.6em}.nube a{color:#fff}
-#clave{border:1.5px solid #7E95A1;border-radius:5px;padding:11px 14px;background:#fff;width:17em;max-width:100%;font-family:"JetBrains Mono",monospace}
 .fila{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 @media(max-width:900px){.casillas{grid-template-columns:repeat(2,1fr)}.casillas a{min-height:0}}
 @media(max-width:620px){.j2,.juntas{grid-template-columns:1fr}.juntas{grid-template-columns:1fr 1fr}.sels{grid-template-columns:1fr 1fr}.mats{columns:1}.abierto{padding:10px 0 30px}.casillas a{padding:13px}.regla i:not(.g){display:none}.niveles li small{max-width:7em}}
 @media print{.barra,.cierre,.video,.juego{display:none}}
+
+@media(max-width:460px){.barra{padding:8px 10px;gap:0}.barra a{padding:6px 8px;font-size:.97rem}}
+@media(max-width:460px){th,td{padding:7px 8px;font-size:.94rem}}

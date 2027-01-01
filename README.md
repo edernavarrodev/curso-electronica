@@ -19,12 +19,17 @@ y abrir http://localhost:8000
 Para cambiar un video, busca la lección y reemplaza el identificador de YouTube dentro de `V('...')`.
 En las preguntas, la primera opción es la correcta; la página las mezcla al mostrarlas.
 
-## Avance en la nube
+## Cuentas y avance
 
-El avance se guarda en el navegador y, si hay conexión configurada, también en Supabase.
+Sin configurar nada, el avance queda en el navegador. Con esta conexión, cada persona entra con su cuenta de Google y su avance va a una fila de una hoja de cálculo privada.
 
-1. En Supabase, abre SQL Editor, pega `supabase/avance.sql` y ejecútalo. Al final muestra la clave del taller.
-2. Pon en `js/config.js` la URL del proyecto y la llave pública (publishable o anon).
-3. En cada navegador, entra a "Para papá" y escribe la clave. No la guardes en el repositorio.
+1. En [Google Cloud](https://console.cloud.google.com/auth/clients) crea un cliente OAuth de tipo Aplicación web, con `https://edernavarrodev.github.io` en Orígenes autorizados de JavaScript. En Público, elige Externo y publica la aplicación.
+2. En la hoja de cálculo abre Extensiones > Apps Script, pega `google/avance.gs`, pon el ID de cliente y ejecuta `preparar`.
+3. Implementar > Nueva implementación > Aplicación web. Ejecutar como: Yo. Acceso: Cualquier persona.
+4. Pon en `js/config.js` la dirección que termina en `/exec` y el ID de cliente.
+
+Si cambias `avance.gs`, ve a Implementar > Gestionar implementaciones > Editar > Nueva versión, para conservar la misma dirección.
+
+No compartas la hoja: tiene nombres y correos.
 
 Fuentes: Archivo y JetBrains Mono, con licencia SIL Open Font License 1.1.

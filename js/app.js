@@ -7,9 +7,12 @@
   const main = document.querySelector('main');
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const vacio = () => ({ pasos: {}, quiz: {}, retos: {}, notas: {}, t: {} });
-  let E = vacio(), guarda = true;
-  try { E = { ...vacio(), ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch { guarda = false; }
-  const local = () => { try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch { guarda = false; } };
+  // Cada cuenta tiene su avance aparte; sin cuenta se usa CLAVE
+  const cajon = () => Nube.cuenta ? CLAVE + ':' + Nube.cuenta.id : CLAVE;
+  let guarda = true;
+  const carga = k => { try { return { ...vacio(), ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { guarda = false; return vacio(); } };
+  let E = carga(cajon());
+  const local = () => { try { localStorage.setItem(cajon(), JSON.stringify(E)); } catch { guarda = false; } };
   /* Anota la hora del cambio, para saber cuál copia es más nueva. i es la casilla, si aplica */
   const salvar = (grupo, id, i) => { const m = grupo + ':' + id, ya = Date.now(); E.t[m] = ya; if (i !== undefined) E.t[m + '#' + i] = ya; local(); Nube.cambio(); };
   /* Limpia un avance que viene de un archivo o de la nube */
@@ -218,24 +221,14 @@
     const h = Math.round(LEC.reduce((s, l) => s + l.min, 0) / 60), ad = LEC.filter(l => l.adulto);
     main.innerHTML = `<header class="cab"><div><a class="volver" href="#inicio">Todos los niveles</a><h1>Para papá</h1><p>Qué revisar, qué falta comprar y cómo cuidar el avance.</p></div></header><article class="lec">
       <section><h2>Cómo va</h2><p><strong>${total()} de ${LEC.length}</strong> lecciones y <strong>${NIVELES.filter(reto).length} de ${NIVELES.length}</strong> retos.</p><table><thead><tr><th>Nivel</th><th>Lecciones</th><th>Reto</th></tr></thead><tbody>${NIVELES.map(n => `<tr><td>${n.id}. ${n.nombre}</td><td>${hechas(n)} de ${n.lecciones.length}</td><td>${reto(n) ? esc(E.retos[n.id].f) : 'Pendiente'}</td></tr>`).join('')}</tbody></table></section>
-      <section><h2>Guardar el avance</h2>${!Nube.hay ? '<p>Por ahora el avance vive solo en este navegador. Descarguen una copia de vez en cuando.</p>' : Nube.clave ? `<p>El avance se guarda en la nube y también en este navegador. Si falla internet, se puede seguir: se sube al volver la conexión.</p><p>Para seguir en otro navegador, abran la página allá y escriban la clave del taller, o usen este enlace. Quien lo tenga puede ver y cambiar el avance.</p><div class="fila"><button class="btn sec" data-enlace>Copiar enlace para otro equipo</button><button class="btn sec" data-fuera>Desconectar este navegador</button></div>` : `<form data-conecta><label for="clave"><b>Clave del taller</b></label><p>Escríbela una sola vez en cada navegador. Lo que ya se avanzó aquí se suma a lo que haya en la nube.</p><div class="fila"><input id="clave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" required><button class="btn">Conectar</button></div></form>`}<p data-nube role="status"></p><h3>Copia en un archivo</h3>${guarda ? '' : '<p class="aviso">Este navegador no está dejando guardar el avance. Revisa que no estés en modo incógnito.</p>'}${PREVIA ? '<p class="aviso">Esta es la vista previa: descargar la copia solo funciona en la página publicada en GitHub.</p>' : ''}<div class="fila"><button class="btn" data-baja ${PREVIA ? 'hidden' : ''}>Descargar copia</button><label class="btn sec">Recuperar una copia<input type="file" accept="application/json" data-sube></label></div><p data-msg role="status"></p></section>
+      <section><h2>Guardar el avance</h2>${!Nube.hay ? '<p>Por ahora el avance vive solo en este navegador. Descarguen una copia de vez en cuando.</p>' : Nube.cuenta ? '<p>El avance de esta cuenta se guarda en la hoja de cálculo. <a href="#cuenta">Ver la cuenta</a></p>' : '<p>El avance está solo en este navegador. <a href="#cuenta">Entra con una cuenta de Google</a> para verlo en cualquier equipo.</p>'}<h3>Copia en un archivo</h3>${guarda ? '' : '<p class="aviso">Este navegador no está dejando guardar el avance. Revisa que no estés en modo incógnito.</p>'}${PREVIA ? '<p class="aviso">Esta es la vista previa: descargar la copia solo funciona en la página publicada en GitHub.</p>' : ''}<div class="fila"><button class="btn" data-baja ${PREVIA ? 'hidden' : ''}>Descargar copia</button><label class="btn sec">Recuperar una copia<input type="file" accept="application/json" data-sube></label></div><p data-msg role="status"></p></section>
       <section><h2>Si no entiende una palabra</h2><p>En las lecciones, las palabras subrayadas con puntos se pueden tocar: muestran qué es cada cosa, para qué sirve y, casi siempre, un video. Están todas en el <a href="#diccionario">diccionario</a>.</p></section>
       <section><h2>Lecciones para acompañar</h2><p>Hay calor, vidrio o baterías de por medio. Quédate al lado:</p><ul>${ad.map(l => `<li><a href="${hl(l.id)}">${l.id} ${l.t}</a></li>`).join('')}</ul></section>
       <section><h2>Lo que no se ve en las fotos del kit</h2><p>Puede que ya lo tengas. Conviene confirmarlo antes de llegar a cada nivel.</p><table><thead><tr><th>Pieza</th><th>Para el nivel</th><th>¿Indispensable?</th></tr></thead><tbody>
         ${[['Cautín, ojalá con temperatura regulable, y su soporte', 3, 'Sí'], ['Gafas de seguridad', 3, 'Sí'], ['Resistencias de 220 a 330 Ω, si las tuyas son de otro valor', 2, 'Según lo que mida en la lección 1.3'], ['Malla o bomba desoldadora', 3, 'Muy recomendable'], ['Cortafrío pequeño', 3, 'Muy recomendable'], ['Cable micro-USB de datos para el ESP32', 7, 'Sí'], ['Flux en pasta o gel para electrónica', 8, 'Sí'], ['Alambre esmaltado de 0,1 a 0,2 mm', 8, 'Se puede sacar de un audífono viejo'], ['Memoria 24C02 en formato DIP-8', 8, 'Opcional'], ['Placa perforada', 9, 'Sí'], ['Chasis con 2 motores, controlador DRV8833 o L298N y portapilas AA', 9, 'Solo si escoge el robot']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
       <section><h2>Ritmo sugerido</h2><p>Son unas ${h} horas de lecciones, más los retos. Isaac quiere dedicarle una o dos horas diarias. A ese paso, el plan es:</p><ul><li><strong>Un día, una lección o un reto.</strong> Casi todas las lecciones caben en una hora; las más largas toman hasta hora y media.</li><li><strong>Seis días a la semana y uno libre.</strong> ${sesiones() ? `Le quedan ${sesiones()} sesiones: terminaría hacia el ${meta()}.` : 'Ya terminó todo.'}</li><li><strong>El tiempo que sobre</strong> es para repetir el montaje sin mirar o avanzar en la bitácora, no para correr a la siguiente.</li><li><strong>Las lecciones para acompañar</strong> déjenlas para los días en que estés en casa. Si ese día no puedes, que repase o adelante la teoría.</li><li>El proyecto final (9.2) toma varios días.</li></ul></section>
       <section><h2>Tres límites que no se negocian</h2><ol><li>Nada de este curso toca el tomacorriente.</li><li>El cautín no se queda conectado sin nadie en la mesa.</li><li>Una batería inflada, golpeada o caliente no se manipula: se lleva a un punto de recolección.</li></ol></section></article>`;
-    const msg = main.querySelector('[data-msg]'), dn = main.querySelector('[data-nube]');
-    const fc = main.querySelector('[data-conecta]');
-    if (fc) fc.onsubmit = async e => {
-      e.preventDefault(); dn.textContent = 'Conectando…';
-      const x = await Nube.conectar(fc.querySelector('input').value);
-      if (x === 'al-dia') papa(); else dn.textContent = x === 'clave-mala' ? 'Esa clave no existe. Revísala: son 16 letras y números.' : 'No hay conexión con la nube. Revisa internet y prueba otra vez.';
-    };
-    const be = main.querySelector('[data-enlace]');
-    if (be) be.onclick = async () => { const u = location.href.split('#')[0] + '#clave-' + Nube.clave; try { await navigator.clipboard.writeText(u); dn.textContent = 'Enlace copiado.'; } catch { dn.textContent = u; } };
-    const bf = main.querySelector('[data-fuera]');
-    if (bf) bf.onclick = () => { Nube.desconectar(); papa(); };
+    const msg = main.querySelector('[data-msg]');
     main.querySelector('[data-baja]').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(E, null, 1)], { type: 'application/json' })); a.download = 'avance-taller.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); msg.textContent = 'Copia descargada: avance-taller.json'; };
     main.querySelector('[data-sube]').onchange = async e => {
       try {
@@ -253,8 +246,48 @@
     };
   }
 
-  const TEXTO = { 'apagada': '', 'sin-clave': 'El avance se está guardando solo en este navegador. <a href="#papa">Conectar con la nube</a>', 'guardando': 'Guardando en la nube…', 'al-dia': 'Avance guardado en la nube.', 'sin-red': 'Sin conexión con la nube. El avance está a salvo en este navegador y se subirá después.', 'clave-mala': 'La clave de este navegador ya no sirve. <a href="#papa">Escribir otra</a>' };
-  const pintaNube = () => { const x = main.querySelector('[data-estado-nube]'); if (x) x.innerHTML = TEXTO[Nube.estado]; };
+  const TEXTO = { 'apagada': '', 'sin-cuenta': 'El avance se está guardando solo en este navegador. <a href="#cuenta">Entrar con Google</a>', 'guardando': 'Guardando en tu cuenta…', 'al-dia': 'Avance guardado en tu cuenta.', 'sin-red': 'Sin conexión. El avance está a salvo en este navegador y se subirá después.', 'sesion': 'Tu sesión terminó. <a href="#cuenta">Entra de nuevo</a> para seguir guardando en tu cuenta.', 'lleno': 'No hay espacio para más cuentas. El avance queda en este navegador.' };
+  const yo = document.querySelector('[data-yo]');
+  const pintaNube = () => {
+    const x = main.querySelector('[data-estado-nube]'); if (x) x.innerHTML = TEXTO[Nube.estado];
+    yo.hidden = !Nube.hay; yo.textContent = Nube.cuenta ? Nube.cuenta.nombre : 'Entrar';
+  };
+
+  // ---------- cuenta de Google ----------
+  const conAvance = d => ['pasos', 'quiz', 'retos', 'notas'].some(g => Object.values(d[g]).some(v => v.c ? v.c.length : v.length));
+  const MOTIVO = { 'sin-red': 'No hubo respuesta. Revisa internet y prueba otra vez.', permiso: 'Esa cuenta no está en la lista de quienes pueden entrar.', credencial: 'Google no confirmó la cuenta. Prueba otra vez.' };
+  let gis;
+  const cargaGoogle = () => gis ||= new Promise((ok, no) => {
+    const e = document.createElement('script'); e.src = 'https://accounts.google.com/gsi/client'; e.async = true;
+    e.onload = () => { google.accounts.id.initialize({ client_id: NUBE.cliente, callback: alEntrar }); ok(); };
+    e.onerror = () => { gis = null; e.remove(); no(); };
+    document.head.append(e);
+  });
+  async function alEntrar(x) {
+    const m = () => main.querySelector('[data-aviso]');
+    if (m()) m().textContent = 'Entrando…';
+    const mal = await Nube.entrar(x.credential);
+    if (mal) { if (m()) m().textContent = MOTIVO[mal] || 'No se pudo entrar. Prueba otra vez.'; return; }
+    E = carga(cajon()); ruta(); Nube.sincronizar();
+  }
+  function paginaCuenta() {
+    document.title = 'Cuenta | Taller de Isaac';
+    const c = Nube.cuenta, otro = c && conAvance(carga(CLAVE)), boton = !c || Nube.estado === 'sesion';
+    main.innerHTML = `<header class="cab"><div><a class="volver" href="#inicio">Todos los niveles</a><h1>${c ? esc(c.nombre) : 'Entra con Google'}</h1><p>${c ? esc(c.correo) : 'Así tu avance aparece en cualquier computador o celular.'}</p></div></header><article class="lec">
+      ${!Nube.hay ? '<p class="aviso junto">La entrada con Google todavía no está activa aquí. El avance se guarda en este navegador.</p>' : `
+      ${c ? '<section><p data-estado-nube role="status"></p></section>' : ''}
+      ${boton ? '<section><div data-google></div><p data-aviso role="status"></p></section>' : ''}
+      ${otro ? `<section><h2>Hay avance sin cuenta</h2><p>En este navegador se trabajó antes de entrar. Si es tuyo, súmalo a tu cuenta. Si es de otra persona, déjalo así: le seguirá apareciendo cuando salgas.</p><button class="btn" data-suma>Sumarlo a mi cuenta</button></section>` : ''}
+      <section><h2>Qué se guarda</h2><p>Tu nombre, tu correo, los pasos y preguntas que completas, los retos y lo que escribes en la bitácora. Queda en una hoja de cálculo privada de quien administra el taller. Nunca se recibe tu contraseña.</p><p>Para borrar tus datos, pídeselo a quien administra el taller.</p></section>
+      ${c ? '<section><button class="btn sec" data-sale>Salir de esta cuenta</button></section>' : '<section><p>También puedes seguir sin cuenta. En ese caso el avance se queda en este navegador.</p></section>'}`}</article>`;
+    const caja = main.querySelector('[data-google]');
+    if (caja) cargaGoogle().then(() => google.accounts.id.renderButton(caja, { theme: 'outline', size: 'large', text: 'signin_with', locale: 'es' }), () => { main.querySelector('[data-aviso]').textContent = 'No cargó el botón de Google. Revisa internet o si algún bloqueador lo impide, y recarga la página.'; });
+    const su = main.querySelector('[data-suma]');
+    if (su) su.onclick = () => { E = sano(Nube.unir(E, carga(CLAVE))); local(); try { localStorage.removeItem(CLAVE); } catch { } Nube.sincronizar(); paginaCuenta(); pintaNube(); };
+    const sa = main.querySelector('[data-sale]');
+    if (sa) sa.onclick = () => { Nube.salir(); if (window.google) google.accounts.id.disableAutoSelect(); E = carga(cajon()); ruta(); };
+  }
+
   /* Llegó un avance más nuevo de otro equipo: se muestra sin cortar un video ni lo que se está escribiendo */
   function recibir(d) {
     const antes = E; E = sano(d); local();
@@ -263,26 +296,20 @@
       const id = m[1] + '.' + m[2], v = o => JSON.stringify([o.pasos[id], o.quiz[id], o.notas[id]]);
       if (v(antes) === v(E) || main.querySelector('iframe') || document.activeElement?.id === 'nota') return;
     }
-    if (document.activeElement?.id === 'clave' || /^#(conceptos|diccionario)/.test(location.hash)) return;
+    if (/^#(conceptos|diccionario|cuenta)/.test(location.hash)) return;
     ruta(); scrollTo(0, y);
   }
 
   function ruta() {
-    const k = location.hash.match(/^#clave-([0-9a-f-]+)$/i);
-    if (k) {
-      history.replaceState(null, '', location.href.split('#')[0] + '#inicio'); inicio();
-      if (Nube.hay) Nube.conectar(k[1]).then(x => { if (x === 'al-dia') ruta(); else { const e = main.querySelector('[data-estado-nube]'); if (e) e.innerHTML = 'No se pudo conectar con ese enlace. <a href="#papa">Escribir la clave</a>'; } });
-      return;
-    }
     const h = location.hash.slice(1), m = h.match(/^leccion-(\d+)-(\d+)$/), r = h.match(/^reto-(\d+)$/), k2 = h.match(/^conceptos-(\d+)$/);
     if (dlg.open) dlg.close();
-    if (m) leccion(m[1] + '.' + m[2]); else if (r) paginaReto(r[1]); else if (k2) conceptosNivel(k2[1]); else if (h === 'diccionario') diccionario(); else if (h === 'papa') papa(); else inicio();
-    document.querySelectorAll('.barra a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === (h === 'papa' || h === 'diccionario' ? '#' + h : '#inicio')));
+    if (m) leccion(m[1] + '.' + m[2]); else if (r) paginaReto(r[1]); else if (k2) conceptosNivel(k2[1]); else if (h === 'diccionario') diccionario(); else if (h === 'papa') papa(); else if (h === 'cuenta') paginaCuenta(); else inicio();
+    document.querySelectorAll('.barra a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === (['papa', 'diccionario', 'cuenta'].includes(h) ? '#' + h : '#inicio')));
     pintaNube();
     scrollTo(0, 0);
   }
   addEventListener('hashchange', () => { ruta(); main.focus({ preventScroll: true }); });
   ruta();
-  Nube.iniciar({ leer: () => E, poner: recibir, avisar: pintaNube });
+  Nube.iniciar({ leer: () => E, poner: recibir, resumen: () => ({ lecciones: total(), retos: NIVELES.filter(reto).length }), avisar: e => { if (e === 'sesion' && location.hash === '#cuenta') paginaCuenta(); pintaNube(); } });
   pintaNube();
 })();

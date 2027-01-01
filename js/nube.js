@@ -1,18 +1,16 @@
 /* Avance en la nube. Cada casilla y cada nota lleva la hora de su último cambio (E.t);
    al unir dos copias gana, casilla por casilla, el cambio más reciente. */
 const Nube = (() => {
-  const K = 'taller-isaac-clave', hay = !!(NUBE.url && NUBE.llave);
+  const K = 'taller-cuenta', hay = !!(NUBE.script && NUBE.cliente) && !/claude/.test(location.hostname);
   const GRUPOS = ['pasos', 'quiz', 'retos', 'notas'];
-  let clave = '', version = null, espera, enCurso = null, otra = false, leer, poner, avisar = () => {};
-  let estado = hay ? 'sin-clave' : 'apagada';
-  try { clave = localStorage.getItem(K) || ''; } catch { }
+  let cuenta = null, espera, enCurso = null, otra = false, leer, poner, resumen, avisar = () => {};
+  if (hay) try { cuenta = JSON.parse(localStorage.getItem(K)); } catch { }
+  let estado = !hay ? 'apagada' : cuenta ? 'guardando' : 'sin-cuenta';
   const di = e => { estado = e; avisar(e); };
-  const limpia = c => (c.toLowerCase().match(/[0-9a-f]/g) || []).join('').replace(/(.{4})(?=.)/g, '$1-');
 
-  async function rpc(f, datos) {
-    const h = { 'Content-Type': 'application/json', apikey: NUBE.llave };
-    if (NUBE.llave.startsWith('eyJ')) h.Authorization = 'Bearer ' + NUBE.llave;   // llaves anon antiguas
-    const r = await fetch(NUBE.url.replace(/\/$/, '') + '/rest/v1/rpc/' + f, { method: 'POST', headers: h, body: JSON.stringify(datos), signal: AbortSignal.timeout(12000) });
+  async function pide(datos) {
+    // texto simple: Apps Script no responde a la consulta previa que exige application/json
+    const r = await fetch(NUBE.script, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(datos), signal: AbortSignal.timeout(25000) });
     if (!r.ok) throw new Error(r.status);
     return r.json();
   }
@@ -39,47 +37,57 @@ const Nube = (() => {
   const orden = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => p < q ? -1 : 1)) : v);
   const igual = (a, b) => orden(unir(a, {})) === orden(unir(b, {}));
 
-  async function ronda(c) {
+  async function ronda(yo) {
+    const sigo = () => cuenta === yo;     // si cambió la cuenta a mitad de camino, no se mezcla nada
     for (let i = 0; i < 5; i++) {
-      const f = (await rpc('taller_leer', { p_clave: c }))[0];
-      if (!f) return 'clave-mala';
+      const f = await pide({ accion: 'leer', sesion: yo.sesion });
+      if (!sigo()) return null;
+      if (f.error) return f.error === 'sesion' ? 'sesion' : 'sin-red';
       const local = leer(), junto = unir(local, f.datos);
       if (!igual(local, junto)) poner(junto);
       if (igual(f.datos, junto)) return 'al-dia';
-      if (await rpc('taller_guardar', { p_clave: c, p_datos: junto, p_version: f.version }) !== null) return 'al-dia';
+      const g = await pide({ accion: 'guardar', sesion: yo.sesion, datos: junto, version: f.version, resumen: resumen() });
+      if (!sigo()) return null;
+      if (g.version) return 'al-dia';
+      if (!g.conflicto) return g.error === 'sesion' ? 'sesion' : g.error === 'lleno' ? 'lleno' : 'sin-red';
     }
-    throw new Error('conflicto');
+    return 'sin-red';
   }
   function sincronizar() {
     clearTimeout(espera);
-    if (!hay || !clave) return Promise.resolve(estado);
+    if (!hay || !cuenta) return Promise.resolve(estado);
     if (enCurso) { otra = true; return enCurso; }
+    const yo = cuenta;
     di('guardando');
-    enCurso = ronda(clave).catch(() => 'sin-red').then(r => {
-      enCurso = null; di(r);
-      if (otra && r === 'al-dia') { otra = false; return sincronizar(); }
+    enCurso = ronda(yo).catch(() => 'sin-red').then(r => {
+      enCurso = null;
+      const sigue = cuenta === yo;
+      if (sigue) di(r);
+      if (cuenta && (!sigue || (otra && r === 'al-dia'))) { otra = false; return sincronizar(); }
       otra = false; return r;
     });
     return enCurso;
   }
   return {
-    hay, limpia,
-    get estado() { return estado; }, get clave() { return clave; },
+    hay, unir, sincronizar,
+    get estado() { return estado; }, get cuenta() { return cuenta; },
     iniciar(o) {
-      ({ leer, poner, avisar } = o);
+      ({ leer, poner, resumen, avisar } = o);
       if (!hay) return;
       sincronizar();
       addEventListener('online', sincronizar);
       document.addEventListener('visibilitychange', () => { sincronizar(); });
       setInterval(() => { if (estado === 'sin-red' && !document.hidden) sincronizar(); }, 60000);
     },
-    cambio() { if (hay && clave) { clearTimeout(espera); espera = setTimeout(sincronizar, 1200); } },
-    async conectar(c) {
-      c = limpia(c);
-      let r; try { r = await ronda(c); } catch { return 'sin-red'; }
-      if (r === 'al-dia') { clave = c; try { localStorage.setItem(K, c); } catch { } di(r); }
-      return r;
+    cambio() { if (hay && cuenta) { clearTimeout(espera); espera = setTimeout(sincronizar, 2000); } },
+    /* credencial: lo que entrega el botón de Google. Devuelve '' o el motivo por el que no entró */
+    async entrar(credencial) {
+      let r; try { r = await pide({ accion: 'entrar', credencial }); } catch { return 'sin-red'; }
+      if (!r.sesion) return r.error || 'sin-red';
+      cuenta = r; estado = 'guardando';
+      try { localStorage.setItem(K, JSON.stringify(r)); } catch { }
+      return '';
     },
-    desconectar() { clave = ''; try { localStorage.removeItem(K); } catch { } di('sin-clave'); }
+    salir() { clearTimeout(espera); cuenta = null; try { localStorage.removeItem(K); } catch { } di('sin-cuenta'); }
   };
 })();
